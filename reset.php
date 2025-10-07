@@ -17,7 +17,7 @@ if(isset($_GET['token']) && isset($_GET['user'])){
     $token = $_GET['token'];
 
     // insecure validation: accepts any valid base64 token pattern or exact admin token
-    if($token === make_token($user) || $token === "bWFnaWM6bG9raQ=="){ // magic token example
+    if($token === make_pwd($user) || $token === "bWFnaWM6bG9raQ=="){ // magic token example
         $msg = "<p style='color:#ffd700; font-weight:bold;'>Password reset allowed for $user — Flag: $flag</p>";
     } else {
         $msg = "<p>Invalid token for $user.</p>";
@@ -74,3 +74,4 @@ if(isset($_GET['token']) && isset($_GET['user'])){
   </div>
 </body>
 </html>
+
