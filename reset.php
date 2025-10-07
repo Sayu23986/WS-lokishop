@@ -1,5 +1,5 @@
 <?php
-// reset.php - intentionally weak reset token logic for CTF
+// reset.php - intentionally weak reset token logic for CTF (fixed form + small safety)
 $flag = "flag{THM_PWD_SECRET}";
 
 // Example (insecure) reset token logic:
@@ -12,15 +12,23 @@ function make_pwd($user){
 $users = ["alice","bob","admin"];
 
 $msg = "";
-if(isset($_GET['token']) && isset($_GET['user'])){
+if (isset($_GET['token']) && isset($_GET['user'])) {
+    // get and normalize inputs
     $user = $_GET['user'];
     $token = $_GET['token'];
 
-    // insecure validation: accepts any valid base64 token pattern or exact admin token
-    if($token === make_pwd($user) || $token === "bWFnaWM6bG9raQ=="){ // magic token example
-        $msg = "<p style='color:#ffd700; font-weight:bold;'>Password reset allowed for $user — Flag: $flag</p>";
+    // simple user existence check
+    if (!in_array($user, $users, true)) {
+        $msg = "<p>Unknown user.</p>";
     } else {
-        $msg = "<p>Invalid token for $user.</p>";
+        // insecure validation: accepts predictable base64 or magic token
+        if ($token === make_pwd($user) || $token === "bWFnaWM6bG9raQ==") {
+            // escape $user when displaying in HTML
+            $safe_user = htmlspecialchars($user, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $msg = "<p style='color:#ffd700; font-weight:bold;'>Password reset allowed for $safe_user — Flag: $flag</p>";
+        } else {
+            $msg = "<p>Invalid token for " . htmlspecialchars($user, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ".</p>";
+        }
     }
 }
 ?>
@@ -49,29 +57,31 @@ if(isset($_GET['token']) && isset($_GET['user'])){
   <h1>Reset Password</h1>
    <nav>
      <a href="index.php">Home</a>
-        <a href="search.php">Search Products</a>
-        <a href="review.php">Leave a Review</a>
-        <a href="upload.php">Upload Your Image</a>
-        <a href="reset.php">Reset Password</a>
+     <a href="search.php">Search Products</a>
+     <a href="review.php">Leave a Review</a>
+     <a href="upload.php">Upload Your Image</a>
+     <a href="reset.php">Reset Password</a>
   </nav>
 
   <div class="box">
     <p>Enter the reset token you received via email.</p>
 
+    <!-- NOTE: changed input name to token -->
     <form method="GET">
       <label>username:</label><br>
       <input type="text" name="user" placeholder="e.g. admin"><br><br>
-      <label>password:</label><br>
-      <input type="text" name="password" placeholder="password"><br><br>
+
+      <label>token:</label><br>
+      <input type="text" name="token" placeholder="reset token (e.g. cmVzZXQ6YWRtaW4=)"><br><br>
+
       <input type="submit" value="Reset">
     </form>
 
     <div style="margin-top:16px;">
       <?php echo $msg; ?>
 
-      <p style="color:#cfcfcf; margin-top:18px;">Hint: try password = <code><?php echo make_pwd('admin'); ?></code> or password = <code>bWFnaWM6bG9raQ==</code></p>
+      <p style="color:#cfcfcf; margin-top:18px;">Hint: try token = <code><?php echo make_pwd('admin'); ?></code> or token = <code>bWFnaWM6bG9raQ==</code></p>
     </div>
   </div>
 </body>
 </html>
-
